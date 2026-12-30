@@ -108,7 +108,7 @@ async function findOrCreateFolder(
 export async function ensureMonthFolder(
   accessToken: string,
   dateInput?: string,
-  subfolder?: "Avatar"
+  subfolder?: "Avatar" | "Health"
 ): Promise<string> {
   const configuredRootId = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID?.trim();
   const rootId = configuredRootId
@@ -117,6 +117,10 @@ export async function ensureMonthFolder(
 
   if (subfolder === "Avatar") {
     return findOrCreateFolder(accessToken, "Avatars", rootId);
+  }
+
+  if (subfolder === "Health") {
+    return findOrCreateFolder(accessToken, "Health", rootId);
   }
 
   const d = dateInput ? new Date(dateInput) : new Date();
@@ -134,7 +138,7 @@ export async function createResumableUploadSession(params: {
   fileSize?: number;
   memoryDate?: string;
   origin: string;
-  subfolder?: "Avatar";
+  subfolder?: "Avatar" | "Health";
 }): Promise<{ uploadUrl: string }> {
   const accessToken = await getGoogleAccessToken();
   const folderId = await ensureMonthFolder(accessToken, params.memoryDate, params.subfolder);

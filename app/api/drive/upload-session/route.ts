@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       mimeType?: string;
       fileSize?: number;
       memoryDate?: string;
-      subfolder?: "Avatar";
+      subfolder?: "Avatar" | "Health";
     };
 
     if (!body.fileName || !body.mimeType) {

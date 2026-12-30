@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Loader2, LogIn, Settings } from "lucide-react";
 import { createClient } from "@/src/utils/supabase/server";
 import { fetchJournalData } from "@/src/lib/journal-queries";
+import { fetchPetHealthSchedules } from "@/src/lib/health-queries";
 import { PetProfileCard } from "@/src/components/pet/PetProfileCard";
+import { HealthReminderBanner } from "@/src/components/health/HealthReminderBanner";
 import { TimelineSection } from "@/src/components/timeline/TimelineSection";
 import { CatFaceIcon, PawPrintIcon } from "@/src/components/icons/CatIcons";
 
@@ -83,6 +85,7 @@ async function HomeContent() {
   }
 
   const totalMedia = journal.posts.reduce((sum, p) => sum + p.media.length, 0);
+  const healthSchedules = await fetchPetHealthSchedules(journal.pet.id);
 
   return (
     <>
@@ -91,6 +94,11 @@ async function HomeContent() {
         isAuthenticated={isAuthenticated}
         totalPosts={journal.posts.length}
         totalMedia={totalMedia}
+      />
+
+      <HealthReminderBanner
+        petName={journal.pet.name}
+        schedules={healthSchedules}
       />
 
       <TimelineSection

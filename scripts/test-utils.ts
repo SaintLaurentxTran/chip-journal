@@ -5,6 +5,12 @@ import {
   formatDurationVi,
 } from "../src/lib/date-utils.ts";
 import { normalizeTagSlug } from "../src/lib/slug-utils.ts";
+import {
+  addDaysToDateStr,
+  formatIntervalVi,
+  getScheduleUrgency,
+  getUrgentSchedules,
+} from "../src/lib/health-utils.ts";
 
 // 1. Exact calendar duration: normal case
 {
@@ -23,7 +29,7 @@ import { normalizeTagSlug } from "../src/lib/slug-utils.ts";
   assert.ok(dur);
   assert.equal(dur.years, 0);
   assert.equal(dur.months, 1);
-  assert.equal(dur.days, 5); // 28 days in Feb 2025: 5 - 28 + 28 = 5
+  assert.equal(dur.days, 5);
 }
 
 // 3. Birthday today
@@ -46,9 +52,9 @@ import { normalizeTagSlug } from "../src/lib/slug-utils.ts";
 
 // 5. Leap year birthday Feb 29 in non-leap year
 {
-  const b = calculateNextBirthday("2024-02-29", new Date(2025, 1, 20)); // Feb 20, 2025
+  const b = calculateNextBirthday("2024-02-29", new Date(2025, 1, 20));
   assert.ok(b);
-  assert.equal(b.daysUntil, 8); // Feb 28, 2025
+  assert.equal(b.daysUntil, 8);
   assert.equal(b.turningAge, 1);
 }
 
@@ -59,4 +65,68 @@ import { normalizeTagSlug } from "../src/lib/slug-utils.ts";
   assert.equal(normalizeTagSlug("Sức khỏe"), "suc-khoe");
 }
 
-console.log("All date & slug utility tests passed!");
+// 7. Phase 2 Health Schedule utilities
+{
+  assert.equal(addDaysToDateStr("2026-12-30", 30), "2027-01-29");
+  assert.equal(addDaysToDateStr("2026-12-30", 365), "2027-12-30");
+
+  const refNow = new Date(2026, 11, 30); // Dec 30, 2026
+  assert.equal(getScheduleUrgency("2026-12-27", refNow).status, "overdue");
+  assert.equal(getScheduleUrgency("2026-12-27", refNow).daysRemaining, -3);
+  assert.equal(getScheduleUrgency("2026-12-30", refNow).status, "due-soon");
+  assert.equal(getScheduleUrgency("2027-01-05", refNow).status, "due-soon");
+  assert.equal(getScheduleUrgency("2027-01-10", refNow).status, "upcoming");
+
+  const urgent = getUrgentSchedules(
+    [
+      {
+        id: "1",
+        pet_id: "p",
+        category: "flea",
+        title: "Nhỏ gáy",
+        last_done_date: "2026-11-30",
+        next_due_date: "2027-01-03",
+        interval_days: 30,
+        notes: null,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: "2",
+        pet_id: "p",
+        category: "vaccine",
+        title: "4 bệnh",
+        last_done_date: "2025-12-25",
+        next_due_date: "2026-12-25",
+        interval_days: 365,
+        notes: null,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: "3",
+        pet_id: "p",
+        category: "deworm",
+        title: "Tẩy giun",
+        last_done_date: "2026-12-01",
+        next_due_date: "2027-03-01",
+        interval_days: 90,
+        notes: null,
+        created_at: "",
+        updated_at: "",
+      },
+    ],
+    refNow,
+    7
+  );
+  assert.equal(urgent.length, 2);
+  assert.equal(urgent[0].schedule.id, "2"); // Overdue comes first
+  assert.equal(urgent[1].schedule.id, "1");
+
+  assert.equal(formatIntervalVi(30), "Mỗi tháng");
+  assert.equal(formatIntervalVi(90), "Mỗi 3 tháng");
+  assert.equal(formatIntervalVi(365), "Mỗi năm");
+  assert.equal(formatIntervalVi(null), "Một lần");
+}
+
+console.log("All Phase 1 & Phase 2 utility tests passed!");

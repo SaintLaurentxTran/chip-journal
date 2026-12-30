@@ -21,7 +21,7 @@ export async function uploadFileToDrive(
   file: File,
   options: {
     memoryDate?: string;
-    subfolder?: "Avatar";
+    subfolder?: "Avatar" | "Health";
     onProgress?: (percent: number) => void;
   } = {}
 ): Promise<UploadedDriveMedia> {

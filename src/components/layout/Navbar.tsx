@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookHeart, Images, LogIn, LogOut, Settings } from "lucide-react";
+import { BookHeart, HeartPulse, Images, LogIn, LogOut, Settings } from "lucide-react";
 import { createClient } from "@/src/utils/supabase/client";
 import { CatFaceIcon } from "@/src/components/icons/CatIcons";
 
@@ -40,7 +40,8 @@ export function Navbar() {
 
   const navItems = [
     { href: "/", label: "Nhật ký", icon: BookHeart },
-    { href: "/gallery", label: "Thư viện ảnh", icon: Images },
+    { href: "/gallery", label: "Thư viện", icon: Images },
+    { href: "/health", label: "Sức khỏe", icon: HeartPulse },
   ];
 
   const isActive = (href: string) =>
