@@ -241,6 +241,13 @@ export function PostInteractions({
     setComments((prev) => [...prev, data as PostComment]);
     setCommentText("");
     setLastSubmittedAt(Date.now());
+
+    // Notify post owner about the new comment (non-blocking)
+    fetch("/api/notifications/comment-created", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commentId: data.id }),
+    }).catch(() => {});
   }
 
   async function handleToggleHideComment(comment: PostComment) {

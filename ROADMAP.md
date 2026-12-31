@@ -24,6 +24,12 @@
 - **Tương tác cho người thân & bạn bè**: Bộ 3 biểu cảm (`🐾` Dễ thương, `❤️` Yêu thích, `😂` Mắc cười) không cần đăng nhập + Lời chúc/Bình luận tự động hiển thị, chủ bài viết có quyền **Ẩn / Hiện lại / Xóa** (bảo vệ bằng Supabase RLS).
 - **Cài đặt như App (PWA)**: `manifest.webmanifest`, bộ icon chuẩn `192×192`, `512×512`, `apple-icon.png`, Service Worker nhẹ và hướng dẫn cài app trong trang Cài đặt.
 
+### Nâng cấp 3.5 — Notification (Chuông 🔔) & Web Push Notification
+- **Biểu tượng Chuông 🔔 trên Navbar**: Hiển thị số thông báo chưa đọc, xem lại lịch sử thông báo, đánh dấu đã đọc / đọc tất cả, bấm nhảy thẳng tới bài viết hoặc sổ sức khỏe.
+- **Web Push Notification đẩy ra điện thoại (Android, Desktop & iOS PWA)**: Hỗ trợ nhiều thiết bị cho mỗi tài khoản gia đình, tự động dọn subscription hết hạn, kèm công tắc bật/tắt & nút **Gửi thử thông báo ngay** trong `/settings`.
+- **Tự động nhắc lịch hằng ngày lúc 8:00 sáng giờ VN** (`vercel.json` Cron): Nhắc lịch sức khỏe (tiêm phòng/tẩy giun/nhỏ gáy), chúc mừng sinh nhật bé mèo và kỷ niệm *Ngày này năm xưa / tháng trước*.
+- **Thông báo tức thì (Realtime)**: Báo các thành viên khác khi có bài viết mới; báo chủ bài viết khi có người thân gửi lời chúc mới.
+
 ---
 
 ## 🚀 Các Giai Đoạn Tiếp Theo

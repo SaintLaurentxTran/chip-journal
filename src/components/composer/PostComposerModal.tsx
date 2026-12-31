@@ -303,6 +303,15 @@ export function PostComposerModal({
         if (ptErr) throw new Error(`Lỗi gắn thẻ cho bài viết: ${ptErr.message}`);
       }
 
+      // 5. Notify other family members when a new memory post is created (non-blocking)
+      if (!editingPost && postId) {
+        fetch("/api/notifications/post-created", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ postId }),
+        }).catch(() => {});
+      }
+
       // Cleanup object URLs
       pendingFiles.forEach((pf) => URL.revokeObjectURL(pf.previewUrl));
       onSaved();

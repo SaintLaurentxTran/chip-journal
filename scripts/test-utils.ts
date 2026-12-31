@@ -13,6 +13,7 @@ import {
 } from "../src/lib/health-utils.ts";
 import { parseByteRange } from "../src/lib/range-utils.ts";
 import { findOnThisDayMemories } from "../src/lib/on-this-day.ts";
+import { getVietnamDateISO } from "../src/lib/vietnam-time.ts";
 
 // 1. Exact calendar duration: normal case
 {
@@ -226,4 +227,15 @@ import { findOnThisDayMemories } from "../src/lib/on-this-day.ts";
   assert.equal(res2[0].label, "Tròn 1 tháng trước");
 }
 
-console.log("All Phase 1, Phase 2, Range & Phase 3 utility tests passed!");
+// 10. Upgrade 3.5 Vietnam timezone date conversion (UTC+7)
+{
+  // 2026-12-31 18:00:00 UTC is 2027-01-01 01:00:00 Vietnam time!
+  const lateUtc = new Date(Date.UTC(2026, 11, 31, 18, 0, 0));
+  assert.equal(getVietnamDateISO(lateUtc), "2027-01-01");
+
+  // 2026-12-31 01:00:00 UTC is 2026-12-31 08:00:00 Vietnam time (Cron schedule)
+  const cronUtc = new Date(Date.UTC(2026, 11, 31, 1, 0, 0));
+  assert.equal(getVietnamDateISO(cronUtc), "2026-12-31");
+}
+
+console.log("All Phase 1, 2, 3, Range & Upgrade 3.5 utility tests passed!");

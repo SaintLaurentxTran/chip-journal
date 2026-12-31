@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import { createClient } from "@/src/utils/supabase/client";
 import { CatFaceIcon } from "@/src/components/icons/CatIcons";
+import { NotificationBell } from "@/src/components/notifications/NotificationBell";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
 
@@ -25,6 +27,7 @@ export function Navbar() {
     const supabase = createClient();
 
     supabase.auth.getUser().then(({ data }) => {
+      setUserId(data.user?.id ?? null);
       setUserEmail(data.user?.email ?? null);
       setAuthLoaded(true);
     });
@@ -32,6 +35,7 @@ export function Navbar() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user?.id ?? null);
       setUserEmail(session?.user?.email ?? null);
       setAuthLoaded(true);
     });
@@ -42,6 +46,7 @@ export function Navbar() {
   async function handleSignOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
+    setUserId(null);
     setUserEmail(null);
     router.refresh();
   }
@@ -113,8 +118,9 @@ export function Navbar() {
             )}
           </nav>
 
-          {/* Auth Action */}
+          {/* Auth Action & Notification Bell */}
           <div className="flex items-center gap-2">
+            {authLoaded && userId && <NotificationBell userId={userId} />}
             {authLoaded && userEmail ? (
               <button
                 type="button"
