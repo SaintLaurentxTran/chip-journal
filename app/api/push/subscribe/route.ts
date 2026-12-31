@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/src/utils/supabase/server";
+import { createAdminClient } from "@/src/utils/supabase/admin";
 
 export async function POST(request: Request) {
   try {
@@ -30,7 +31,9 @@ export async function POST(request: Request) {
 
     const userAgent = request.headers.get("user-agent")?.slice(0, 240) ?? null;
 
-    const { error } = await supabase.from("push_subscriptions").upsert(
+    // Use admin client when available so switching accounts on the same phone cleanly reassigns the endpoint
+    const writer = createAdminClient() ?? supabase;
+    const { error } = await writer.from("push_subscriptions").upsert(
       {
         user_id: user.id,
         endpoint,
@@ -73,11 +76,11 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Thiếu endpoint cần hủy." }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const writer = createAdminClient() ?? supabase;
+    const { error } = await writer
       .from("push_subscriptions")
       .delete()
-      .eq("endpoint", endpoint)
-      .eq("user_id", user.id);
+      .eq("endpoint", endpoint);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });

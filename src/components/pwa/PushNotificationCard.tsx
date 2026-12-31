@@ -80,6 +80,17 @@ export function PushNotificationCard() {
       try {
         const reg = await navigator.serviceWorker.ready;
         const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          // Ensure the current browser subscription is always synced to the logged-in account in DB
+          const json = sub.toJSON();
+          if (json.endpoint && json.keys?.p256dh && json.keys?.auth) {
+            await fetch("/api/push/subscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
+            }).catch(() => {});
+          }
+        }
         if (active) {
           setIsSubscribed(Boolean(sub));
           setEnvStatus("ready");
