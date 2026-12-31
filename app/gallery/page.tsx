@@ -1,10 +1,8 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
-import {
-  fetchJournalData,
-  flattenPostsToGallery,
-} from "@/src/lib/journal-queries";
+import { fetchJournalData } from "@/src/lib/journal-queries";
+import { flattenPostsToGallery } from "@/src/lib/gallery-utils";
 import { GalleryGrid } from "@/src/components/gallery/GalleryGrid";
 import { CatFaceIcon } from "@/src/components/icons/CatIcons";
 

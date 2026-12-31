@@ -1,3 +1,5 @@
+import type { PostComment, ReactionCounts } from "@/src/types/phase3";
+
 export type PetGender = "male" | "female" | "unknown";
 
 export interface Pet {
@@ -72,6 +74,8 @@ export interface PostWithRelations {
   author: FamilyMember | null;
   media: PostMedia[];
   tags: Tag[];
+  reactions: ReactionCounts;
+  comments: PostComment[];
 }
 
 export interface GalleryMediaItem extends PostMedia {

@@ -3,7 +3,15 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookHeart, HeartPulse, Images, LogIn, LogOut, Settings } from "lucide-react";
+import {
+  BookHeart,
+  HeartPulse,
+  Images,
+  LogIn,
+  LogOut,
+  Settings,
+  Trophy,
+} from "lucide-react";
 import { createClient } from "@/src/utils/supabase/client";
 import { CatFaceIcon } from "@/src/components/icons/CatIcons";
 
@@ -41,6 +49,7 @@ export function Navbar() {
   const navItems = [
     { href: "/", label: "Nhật ký", icon: BookHeart },
     { href: "/gallery", label: "Thư viện", icon: Images },
+    { href: "/milestones", label: "Cột mốc", icon: Trophy },
     { href: "/health", label: "Sức khỏe", icon: HeartPulse },
   ];
 
@@ -130,7 +139,7 @@ export function Navbar() {
       </header>
 
       {/* Mobile Bottom Tab Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F5E6DC] px-3 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(74,59,50,0.06)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#F5E6DC] px-1.5 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(74,59,50,0.06)]">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -138,7 +147,7 @@ export function Navbar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-xs font-bold transition-colors ${
+              className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl text-[11px] font-bold transition-colors ${
                 active ? "bg-[#FFE4EC] text-[#4A3B32]" : "text-[#8B756A]"
               }`}
             >
@@ -150,7 +159,7 @@ export function Navbar() {
         {userEmail ? (
           <Link
             href="/settings"
-            className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-xs font-bold transition-colors ${
+            className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl text-[11px] font-bold transition-colors ${
               isActive("/settings") ? "bg-[#EFE4FF] text-[#4A3B32]" : "text-[#8B756A]"
             }`}
           >
@@ -160,7 +169,7 @@ export function Navbar() {
         ) : (
           <Link
             href="/login"
-            className={`flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-2xl text-xs font-bold transition-colors ${
+            className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-2xl text-[11px] font-bold transition-colors ${
               isActive("/login") ? "bg-[#FFEBD2] text-[#4A3B32]" : "text-[#8B756A]"
             }`}
           >

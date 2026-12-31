@@ -11,7 +11,7 @@ import type {
   Tag,
 } from "@/src/types/database";
 import { createClient } from "@/src/utils/supabase/client";
-import { flattenPostsToGallery } from "@/src/lib/journal-queries";
+import { flattenPostsToGallery } from "@/src/lib/gallery-utils";
 import { PostCard } from "@/src/components/timeline/PostCard";
 import { PostComposerModal } from "@/src/components/composer/PostComposerModal";
 import { MediaLightbox } from "@/src/components/gallery/MediaLightbox";
@@ -34,6 +34,13 @@ export function TimelineSection({
 }: TimelineSectionProps) {
   const router = useRouter();
   const isAuthenticated = Boolean(currentUserId);
+  const currentFamilyMember = useMemo(
+    () =>
+      currentUserId
+        ? members.find((m) => m.user_id === currentUserId) ?? null
+        : null,
+    [members, currentUserId]
+  );
 
   const [selectedTag, setSelectedTag] = useState<string>("all");
   const [selectedMember, setSelectedMember] = useState<string>("all");
@@ -253,6 +260,8 @@ export function TimelineSection({
               canManage={Boolean(
                 currentUserId && post.created_by_user_id === currentUserId
               )}
+              currentUserId={currentUserId}
+              currentFamilyMember={currentFamilyMember}
               onSelectTag={(slug) => setSelectedTag(slug)}
               onOpenMedia={handleOpenMedia}
               onEdit={(p) => {

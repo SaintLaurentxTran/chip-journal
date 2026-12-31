@@ -6,6 +6,7 @@ import { createClient } from "@/src/utils/supabase/server";
 import { fetchJournalData } from "@/src/lib/journal-queries";
 import { PetProfileForm } from "@/src/components/settings/PetProfileForm";
 import { FamilyMembersManager } from "@/src/components/settings/FamilyMembersManager";
+import { PwaInstallCard } from "@/src/components/pwa/PwaInstallCard";
 
 async function SettingsContent() {
   const supabase = await createClient();
@@ -30,6 +31,7 @@ async function SettingsContent() {
 
       <PetProfileForm initialPet={pet} currentUserId={user.id} />
       <FamilyMembersManager initialMembers={members} currentUserId={user.id} />
+      <PwaInstallCard />
     </div>
   );
 }

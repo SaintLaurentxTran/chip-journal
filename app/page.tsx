@@ -6,6 +6,7 @@ import { fetchJournalData } from "@/src/lib/journal-queries";
 import { fetchPetHealthSchedules } from "@/src/lib/health-queries";
 import { PetProfileCard } from "@/src/components/pet/PetProfileCard";
 import { HealthReminderBanner } from "@/src/components/health/HealthReminderBanner";
+import { OnThisDayBanner } from "@/src/components/timeline/OnThisDayBanner";
 import { TimelineSection } from "@/src/components/timeline/TimelineSection";
 import { CatFaceIcon, PawPrintIcon } from "@/src/components/icons/CatIcons";
 
@@ -13,7 +14,7 @@ async function HomeContent() {
   const supabase = await createClient();
   const [authRes, journal] = await Promise.all([
     supabase.auth.getUser(),
-    fetchJournalData(),
+    fetchJournalData({ useSession: true }),
   ]);
 
   const currentUserId = authRes.data.user?.id ?? null;
@@ -102,6 +103,8 @@ async function HomeContent() {
         petName={journal.pet.name}
         schedules={healthSchedules}
       />
+
+      <OnThisDayBanner petName={journal.pet.name} posts={journal.posts} />
 
       <TimelineSection
         pet={journal.pet}

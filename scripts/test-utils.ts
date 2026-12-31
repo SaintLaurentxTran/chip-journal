@@ -12,6 +12,7 @@ import {
   getUrgentSchedules,
 } from "../src/lib/health-utils.ts";
 import { parseByteRange } from "../src/lib/range-utils.ts";
+import { findOnThisDayMemories } from "../src/lib/on-this-day.ts";
 
 // 1. Exact calendar duration: normal case
 {
@@ -183,4 +184,46 @@ import { parseByteRange } from "../src/lib/range-utils.ts";
   }
 }
 
-console.log("All Phase 1, Phase 2 & Video Range utility tests passed!");
+// 9. Phase 3 On This Day (yearly + monthly + end-of-month clamping)
+{
+  const makePost = (id: string, memoryDate: string) => ({
+    id,
+    pet_id: "pet-1",
+    author_member_id: null,
+    created_by_user_id: null,
+    caption: id,
+    memory_date: memoryDate,
+    created_at: memoryDate,
+    updated_at: memoryDate,
+    author: null,
+    media: [],
+    tags: [],
+    reactions: { paw: 0, heart: 0, laugh: 0 },
+    comments: [],
+  });
+
+  // Today: Dec 31, 2026
+  const dec31 = new Date(2026, 11, 31);
+  const res1 = findOnThisDayMemories(
+    [
+      makePost("today", "2026-12-31"),
+      makePost("one-month-clamped", "2026-11-30"), // Nov has 30 days -> not matched on Dec 31 (only 31->30 clamps)
+      makePost("two-months", "2026-10-31"),
+      makePost("one-year", "2025-12-31"),
+    ],
+    dec31
+  );
+  assert.equal(res1.length, 2);
+  assert.equal(res1[0].post.id, "one-year");
+  assert.equal(res1[0].label, "Ngày này 1 năm trước");
+  assert.equal(res1[1].post.id, "two-months");
+  assert.equal(res1[1].label, "Tròn 2 tháng trước");
+
+  // End-of-month clamping: Oct 31 memory shown on Nov 30 (last day of shorter month)
+  const nov30 = new Date(2026, 10, 30);
+  const res2 = findOnThisDayMemories([makePost("oct-31", "2026-10-31")], nov30);
+  assert.equal(res2.length, 1);
+  assert.equal(res2[0].label, "Tròn 1 tháng trước");
+}
+
+console.log("All Phase 1, Phase 2, Range & Phase 3 utility tests passed!");

@@ -1,4 +1,5 @@
 import { io } from "next/cache";
+import { createClient } from "@/src/utils/supabase/server";
 import { createPublicClient } from "@/src/utils/supabase/public";
 import type {
   FamilyMember,
@@ -8,6 +9,7 @@ import type {
   PostWithRelations,
   Tag,
 } from "@/src/types/database";
+import type { PostComment, ReactionCounts, ReactionType } from "@/src/types/phase3";
 
 export interface JournalInitialData {
   pet: Pet | null;
@@ -17,9 +19,11 @@ export interface JournalInitialData {
   schemaError?: string;
 }
 
-export async function fetchJournalData(): Promise<JournalInitialData> {
+export async function fetchJournalData(options?: {
+  useSession?: boolean;
+}): Promise<JournalInitialData> {
   await io();
-  const supabase = createPublicClient();
+  const supabase = options?.useSession ? await createClient() : createPublicClient();
 
   const [petsRes, membersRes, tagsRes] = await Promise.all([
     supabase
@@ -95,6 +99,47 @@ export async function fetchJournalData(): Promise<JournalInitialData> {
     return { pet, members, tags, posts: [], schemaError: postsRes.error.message };
   }
 
+  const postIds = (postsRes.data ?? []).map((p) => p.id);
+
+  // Fetch Phase 3 reactions & comments safely (falls back to empty if Migration 004 hasn't been run yet)
+  const reactionMap = new Map<string, ReactionCounts>();
+  const commentMap = new Map<string, PostComment[]>();
+
+  if (postIds.length > 0) {
+    const [reactionsRes, commentsRes] = await Promise.all([
+      supabase
+        .from("post_reactions")
+        .select("post_id, reaction_type")
+        .in("post_id", postIds),
+      supabase
+        .from("post_comments")
+        .select("*")
+        .in("post_id", postIds)
+        .order("created_at", { ascending: true }),
+    ]);
+
+    if (!reactionsRes.error && reactionsRes.data) {
+      for (const r of reactionsRes.data as Array<{
+        post_id: string;
+        reaction_type: ReactionType;
+      }>) {
+        const counts = reactionMap.get(r.post_id) ?? { paw: 0, heart: 0, laugh: 0 };
+        if (r.reaction_type === "paw" || r.reaction_type === "heart" || r.reaction_type === "laugh") {
+          counts[r.reaction_type] += 1;
+        }
+        reactionMap.set(r.post_id, counts);
+      }
+    }
+
+    if (!commentsRes.error && commentsRes.data) {
+      for (const c of commentsRes.data as PostComment[]) {
+        const list = commentMap.get(c.post_id) ?? [];
+        list.push(c);
+        commentMap.set(c.post_id, list);
+      }
+    }
+  }
+
   const memberMap = new Map(members.map((m) => [m.id, m]));
   const tagMap = new Map(tags.map((t) => [t.id, t]));
 
@@ -119,6 +164,8 @@ export async function fetchJournalData(): Promise<JournalInitialData> {
       author: row.author_member_id ? memberMap.get(row.author_member_id) ?? null : null,
       media: sortedMedia,
       tags: postTags,
+      reactions: reactionMap.get(row.id) ?? { paw: 0, heart: 0, laugh: 0 },
+      comments: commentMap.get(row.id) ?? [],
     };
   });
 

@@ -2,18 +2,21 @@
 
 import React from "react";
 import { Calendar, Edit3, Play, Trash2 } from "lucide-react";
-import type { PostWithRelations } from "@/src/types/database";
+import type { FamilyMember, PostWithRelations } from "@/src/types/database";
 import { getDriveThumbnailUrl } from "@/src/lib/drive-urls";
 import {
   formatAgeAtMemory,
   formatDateVi,
   formatVideoDuration,
 } from "@/src/lib/date-utils";
+import { PostInteractions } from "@/src/components/timeline/PostInteractions";
 
 interface PostCardProps {
   post: PostWithRelations;
   petBirthDate: string | null;
   canManage: boolean;
+  currentUserId: string | null;
+  currentFamilyMember: FamilyMember | null;
   onSelectTag: (slug: string) => void;
   onOpenMedia: (postId: string, mediaIndex: number) => void;
   onEdit: (post: PostWithRelations) => void;
@@ -24,6 +27,8 @@ export function PostCard({
   post,
   petBirthDate,
   canManage,
+  currentUserId,
+  currentFamilyMember,
   onSelectTag,
   onOpenMedia,
   onEdit,
@@ -34,7 +39,10 @@ export function PostCard({
   const visibleMedia = post.media.slice(0, 4);
 
   return (
-    <article className="bg-white/95 rounded-[32px] border-2 border-[#F5E6DC] p-5 sm:p-6 shadow-[0_8px_24px_rgba(74,59,50,0.04)] hover:shadow-[0_12px_32px_rgba(255,181,194,0.16)] transition-shadow">
+    <article
+      id={`post-${post.id}`}
+      className="bg-white/95 rounded-[32px] border-2 border-[#F5E6DC] p-5 sm:p-6 shadow-[0_8px_24px_rgba(74,59,50,0.04)] hover:shadow-[0_12px_32px_rgba(255,181,194,0.16)] transition-shadow scroll-mt-24"
+    >
       {/* Header */}
       <div className="flex items-start justify-between gap-3 mb-3.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -169,6 +177,16 @@ export function PostCard({
           ))}
         </div>
       )}
+
+      {/* Reactions & Comments */}
+      <PostInteractions
+        postId={post.id}
+        initialReactions={post.reactions}
+        initialComments={post.comments}
+        canManagePost={canManage}
+        currentUserId={currentUserId}
+        currentFamilyMember={currentFamilyMember}
+      />
     </article>
   );
 }
