@@ -15,7 +15,7 @@ function ensureVapidConfigured(): boolean {
 
   if (!vapidConfigured) {
     const subject =
-      process.env.VAPID_SUBJECT?.trim() || "mailto:chip-journal@example.com";
+      process.env.VAPID_SUBJECT?.trim() || "https://chipthui-journal.vercel.app";
     setVapidDetails(subject, publicKey, privateKey);
     vapidConfigured = true;
   }
@@ -50,6 +50,7 @@ export interface DispatchResult {
   inAppCreated: number;
   pushSent: number;
   pushFailed: number;
+  pushErrors?: string[];
   skippedReason?: string;
 }
 
@@ -144,6 +145,7 @@ export async function dispatchNotificationToUsers(
 
   let pushSent = 0;
   let pushFailed = 0;
+  const pushErrors: string[] = [];
   const expiredSubIds: string[] = [];
 
   await Promise.all(
@@ -167,6 +169,13 @@ export async function dispatchNotificationToUsers(
           typeof err === "object" && err !== null && "statusCode" in err
             ? Number((err as { statusCode?: number }).statusCode)
             : 0;
+        const errBody =
+          typeof err === "object" && err !== null && "body" in err
+            ? String((err as { body?: string }).body)
+            : err instanceof Error
+              ? err.message
+              : String(err);
+        pushErrors.push(`HTTP ${statusCode || "?"}: ${errBody.slice(0, 140)}`);
         if (statusCode === 404 || statusCode === 410) {
           expiredSubIds.push(sub.id);
         }
@@ -183,5 +192,6 @@ export async function dispatchNotificationToUsers(
     inAppCreated: notifiedUserIds.length,
     pushSent,
     pushFailed,
+    ...(pushErrors.length > 0 ? { pushErrors } : {}),
   };
 }

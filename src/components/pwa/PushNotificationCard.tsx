@@ -189,10 +189,15 @@ export function PushNotificationCard() {
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
-        result?: { pushSent?: number; pushFailed?: number };
+        result?: { pushSent?: number; pushFailed?: number; pushErrors?: string[] };
       };
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Không thể gửi thông báo thử.");
+      }
+      if ((data.result?.pushFailed ?? 0) > 0 && (data.result?.pushSent ?? 0) === 0) {
+        throw new Error(
+          `Gửi Push thất bại (${data.result?.pushErrors?.join(" | ") || "lỗi không xác định"}). Hãy thử Tắt rồi Bật lại thông báo trên thiết bị này.`
+        );
       }
       setFeedback({
         type: "ok",
