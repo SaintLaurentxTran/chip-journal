@@ -276,3 +276,81 @@ export async function trashDriveFile(driveFileId: string): Promise<void> {
     throw new Error(`Không thể chuyển file vào thùng rác Google Drive: ${res.status} ${errText}`);
   }
 }
+
+interface StreamMetaCacheEntry {
+  size: number;
+  mimeType: string;
+  name: string;
+  expiresAt: number;
+}
+
+const streamMetaCache = new Map<string, StreamMetaCacheEntry>();
+const STREAM_META_TTL_MS = 10 * 60 * 1000;
+
+export async function getDriveFileStreamMeta(
+  driveFileId: string
+): Promise<{ size: number; mimeType: string; name: string }> {
+  const cached = streamMetaCache.get(driveFileId);
+  if (cached && Date.now() < cached.expiresAt) {
+    return { size: cached.size, mimeType: cached.mimeType, name: cached.name };
+  }
+
+  const accessToken = await getGoogleAccessToken();
+  const url = new URL(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}`
+  );
+  url.searchParams.set("fields", "id,name,mimeType,size");
+
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (!res.ok) {
+    throw new Error(`Không tìm thấy tệp trên Google Drive (${res.status})`);
+  }
+
+  const data = (await res.json()) as {
+    name?: string;
+    mimeType?: string;
+    size?: string;
+  };
+
+  const size = data.size ? Number(data.size) : 0;
+  if (!size || size <= 0) {
+    throw new Error("Tệp trên Google Drive không có dung lượng hợp lệ để stream.");
+  }
+
+  const entry: StreamMetaCacheEntry = {
+    size,
+    mimeType: data.mimeType || "video/mp4",
+    name: data.name || "video.mp4",
+    expiresAt: Date.now() + STREAM_META_TTL_MS,
+  };
+
+  streamMetaCache.set(driveFileId, entry);
+  return { size: entry.size, mimeType: entry.mimeType, name: entry.name };
+}
+
+export async function fetchDriveFileRange(
+  driveFileId: string,
+  start: number,
+  end: number
+): Promise<Response> {
+  const accessToken = await getGoogleAccessToken();
+
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media`,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Range: `bytes=${start}-${end}`,
+      },
+    }
+  );
+
+  if (!res.ok && res.status !== 206) {
+    throw new Error(`Google Drive trả về lỗi khi stream (${res.status})`);
+  }
+
+  return res;
+}

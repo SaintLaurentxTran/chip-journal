@@ -16,7 +16,6 @@ async function HealthContent() {
   ]);
 
   const currentUserId = authRes.data.user?.id ?? null;
-  const isAuthenticated = Boolean(currentUserId);
 
   if (data.schemaError) {
     return (
@@ -114,7 +113,7 @@ async function HealthContent() {
         petId={data.pet.id}
         petName={data.pet.name}
         initialSchedules={data.schedules}
-        isAuthenticated={isAuthenticated}
+        currentUserId={currentUserId}
       />
 
       <VetVisitsSection

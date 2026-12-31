@@ -31,7 +31,7 @@ interface HealthScheduleSectionProps {
   petId: string;
   petName: string;
   initialSchedules: HealthSchedule[];
-  isAuthenticated: boolean;
+  currentUserId: string | null;
 }
 
 const emptySubscribe = () => () => {};
@@ -40,9 +40,10 @@ export function HealthScheduleSection({
   petId,
   petName,
   initialSchedules,
-  isAuthenticated,
+  currentUserId,
 }: HealthScheduleSectionProps) {
   const router = useRouter();
+  const isAuthenticated = Boolean(currentUserId);
   const isClient = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -162,7 +163,10 @@ export function HealthScheduleSection({
     } else {
       const { data, error: insErr } = await supabase
         .from("health_schedules")
-        .insert(payload)
+        .insert({
+          ...payload,
+          created_by_user_id: currentUserId,
+        })
         .select("*")
         .single();
 
@@ -544,7 +548,7 @@ export function HealthScheduleSection({
                   )}
                 </div>
 
-                {isAuthenticated && (
+                {currentUserId && item.created_by_user_id === currentUserId && (
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/5">
                     <button
                       type="button"

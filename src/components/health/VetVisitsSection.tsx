@@ -639,7 +639,7 @@ export function VetVisitsSection({
                     </h3>
                   </div>
 
-                  {isAuthenticated && (
+                  {currentUserId && visit.created_by_user_id === currentUserId && (
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"

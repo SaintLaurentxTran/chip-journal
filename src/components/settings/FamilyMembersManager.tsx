@@ -35,12 +35,13 @@ export function FamilyMembersManager({
 
     const supabase = createClient();
 
-    // If linking to current user, clear previous link for this user_id first
+    // If linking to current user, clear previous link on members owned by this user first
     if (linkToMe) {
       await supabase
         .from("family_members")
         .update({ user_id: null })
-        .eq("user_id", currentUserId);
+        .eq("user_id", currentUserId)
+        .eq("created_by_user_id", currentUserId);
     }
 
     const { data, error: insertError } = await supabase
@@ -50,6 +51,7 @@ export function FamilyMembersManager({
         avatar_emoji: avatarEmoji,
         badge_color: badgeColor,
         user_id: linkToMe ? currentUserId : null,
+        created_by_user_id: currentUserId,
         sort_order: members.length,
       })
       .select()
@@ -78,7 +80,8 @@ export function FamilyMembersManager({
     await supabase
       .from("family_members")
       .update({ user_id: null })
-      .eq("user_id", currentUserId);
+      .eq("user_id", currentUserId)
+      .eq("created_by_user_id", currentUserId);
 
     const { error: updateError } = await supabase
       .from("family_members")
@@ -142,6 +145,7 @@ export function FamilyMembersManager({
         <div className="space-y-2.5">
           {members.map((member) => {
             const isLinkedToMe = member.user_id === currentUserId;
+            const isOwner = member.created_by_user_id === currentUserId;
             return (
               <div
                 key={member.id}
@@ -166,27 +170,29 @@ export function FamilyMembersManager({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {!isLinkedToMe && (
+                {isOwner && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!isLinkedToMe && (
+                      <button
+                        type="button"
+                        onClick={() => handleLinkToCurrentAccount(member.id)}
+                        title="Đặt làm người đăng mặc định cho tài khoản đang đăng nhập"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D5C8] hover:bg-[#E8FAF3] text-xs font-bold text-[#5C4B42] transition-colors cursor-pointer"
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Gắn tài khoản này</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => handleLinkToCurrentAccount(member.id)}
-                      title="Đặt làm người đăng mặc định cho tài khoản đang đăng nhập"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#E8D5C8] hover:bg-[#E8FAF3] text-xs font-bold text-[#5C4B42] transition-colors cursor-pointer"
+                      onClick={() => handleDeleteMember(member.id)}
+                      title="Xóa thành viên"
+                      className="p-2 rounded-xl text-[#A68E82] hover:bg-[#FFF0F3] hover:text-[#D94A6B] transition-colors cursor-pointer"
                     >
-                      <Link2 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Gắn tài khoản này</span>
+                      <Trash2 className="w-4 h-4" />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteMember(member.id)}
-                    title="Xóa thành viên"
-                    className="p-2 rounded-xl text-[#A68E82] hover:bg-[#FFF0F3] hover:text-[#D94A6B] transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
             );
           })}

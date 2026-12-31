@@ -11,7 +11,7 @@ import { PetCounters } from "@/src/components/pet/PetCounters";
 
 interface PetProfileCardProps {
   pet: Pet;
-  isAuthenticated: boolean;
+  canEdit: boolean;
   totalPosts: number;
   totalMedia: number;
 }
@@ -24,7 +24,7 @@ const GENDER_LABEL: Record<Pet["gender"], string> = {
 
 export function PetProfileCard({
   pet,
-  isAuthenticated,
+  canEdit,
   totalPosts,
   totalMedia,
 }: PetProfileCardProps) {
@@ -67,7 +67,7 @@ export function PetProfileCard({
               )}
             </div>
 
-            {isAuthenticated && (
+            {canEdit && (
               <Link
                 href="/settings"
                 className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FFF0E6] hover:bg-[#FFE0CC] text-xs font-bold text-[#4A3B32] border border-[#F5D6C3] transition-colors self-center sm:self-start"

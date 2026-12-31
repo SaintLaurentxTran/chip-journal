@@ -11,6 +11,7 @@ import {
   getScheduleUrgency,
   getUrgentSchedules,
 } from "../src/lib/health-utils.ts";
+import { parseByteRange } from "../src/lib/range-utils.ts";
 
 // 1. Exact calendar duration: normal case
 {
@@ -129,4 +130,57 @@ import {
   assert.equal(formatIntervalVi(null), "Một lần");
 }
 
-console.log("All Phase 1 & Phase 2 utility tests passed!");
+// 8. HTTP Range header parsing for HD video streaming
+{
+  const tenMb = 10 * 1024 * 1024;
+  const chunk = 2 * 1024 * 1024;
+
+  // Open-ended range capped at chunk size
+  const r1 = parseByteRange("bytes=0-", tenMb, chunk);
+  assert.equal(r1.valid, true);
+  if (r1.valid) {
+    assert.equal(r1.status, 206);
+    assert.equal(r1.start, 0);
+    assert.equal(r1.end, chunk - 1);
+  }
+
+  // Explicit small range preserved
+  const r2 = parseByteRange("bytes=100-599", tenMb, chunk);
+  assert.equal(r2.valid, true);
+  if (r2.valid) {
+    assert.equal(r2.status, 206);
+    assert.equal(r2.start, 100);
+    assert.equal(r2.end, 599);
+  }
+
+  // Near end of file clamped to fileSize - 1
+  const r3 = parseByteRange(`bytes=${tenMb - 500}-`, tenMb, chunk);
+  assert.equal(r3.valid, true);
+  if (r3.valid) {
+    assert.equal(r3.start, tenMb - 500);
+    assert.equal(r3.end, tenMb - 1);
+  }
+
+  // Suffix range
+  const r4 = parseByteRange("bytes=-1024", tenMb, chunk);
+  assert.equal(r4.valid, true);
+  if (r4.valid) {
+    assert.equal(r4.start, tenMb - 1024);
+    assert.equal(r4.end, tenMb - 1);
+  }
+
+  // Out of bounds range -> invalid (416)
+  const r5 = parseByteRange(`bytes=${tenMb + 10}-`, tenMb, chunk);
+  assert.equal(r5.valid, false);
+
+  // Small file without Range header -> 200 full
+  const r6 = parseByteRange(null, 1024, chunk);
+  assert.equal(r6.valid, true);
+  if (r6.valid) {
+    assert.equal(r6.status, 200);
+    assert.equal(r6.start, 0);
+    assert.equal(r6.end, 1023);
+  }
+}
+
+console.log("All Phase 1, Phase 2 & Video Range utility tests passed!");

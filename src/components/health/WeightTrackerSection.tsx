@@ -319,7 +319,7 @@ export function WeightTrackerSection({
                       )}
                     </div>
 
-                    {isAuthenticated && (
+                    {currentUserId && log.created_by_user_id === currentUserId && (
                       <button
                         type="button"
                         onClick={() => handleDelete(log.id)}

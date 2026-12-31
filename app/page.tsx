@@ -91,7 +91,9 @@ async function HomeContent() {
     <>
       <PetProfileCard
         pet={journal.pet}
-        isAuthenticated={isAuthenticated}
+        canEdit={Boolean(
+          currentUserId && journal.pet.created_by_user_id === currentUserId
+        )}
         totalPosts={journal.posts.length}
         totalMedia={totalMedia}
       />

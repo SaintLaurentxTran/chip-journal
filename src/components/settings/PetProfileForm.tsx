@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Check, Loader2, Save } from "lucide-react";
+import { Camera, Check, Loader2, Lock, Save } from "lucide-react";
 import type { Pet, PetGender } from "@/src/types/database";
 import { createClient } from "@/src/utils/supabase/client";
 import { normalizePetSlug } from "@/src/lib/slug-utils";
@@ -12,9 +12,10 @@ import { CatFaceIcon } from "@/src/components/icons/CatIcons";
 
 interface PetProfileFormProps {
   initialPet: Pet | null;
+  currentUserId: string;
 }
 
-export function PetProfileForm({ initialPet }: PetProfileFormProps) {
+export function PetProfileForm({ initialPet, currentUserId }: PetProfileFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -106,6 +107,7 @@ export function PetProfileForm({ initialPet }: PetProfileFormProps) {
       ? await supabase.from("pets").update(payload).eq("id", initialPet.id)
       : await supabase.from("pets").insert({
           ...payload,
+          created_by_user_id: currentUserId,
           slug: `${normalizePetSlug(name)}-${Date.now().toString(36).slice(-4)}`,
         });
 
@@ -118,6 +120,27 @@ export function PetProfileForm({ initialPet }: PetProfileFormProps) {
     setSaving(false);
     setMessage({ type: "ok", text: "Đã lưu hồ sơ bé mèo thành công! 🐾" });
     router.refresh();
+  }
+
+  const canEdit =
+    !initialPet || initialPet.created_by_user_id === currentUserId;
+
+  if (!canEdit && initialPet) {
+    return (
+      <section className="bg-white rounded-[32px] border-2 border-[#F5E6DC] p-6 sm:p-7 shadow-xs flex items-start gap-4">
+        <div className="w-12 h-12 rounded-2xl bg-[#FFF0E6] border border-[#F5D6C3] flex items-center justify-center shrink-0 text-[#B57B5A]">
+          <Lock className="w-5 h-5" />
+        </div>
+        <div>
+          <h2 className="font-display text-lg font-extrabold text-[#4A3B32]">
+            Hồ sơ của {initialPet.name}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#8B756A] mt-1 leading-relaxed">
+            Hồ sơ thú cưng này do một tài khoản gia đình khác tạo nên chỉ tài khoản đó mới có quyền chỉnh sửa. Bạn vẫn có thể quản lý thông tin thành viên của riêng mình ở bên dưới.
+          </p>
+        </div>
+      </section>
+    );
   }
 
   return (

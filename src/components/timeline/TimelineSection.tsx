@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Film, Filter, Image as ImageIcon, Plus, Sparkles } from "lucide-react";
+import { Filter, Plus, Sparkles } from "lucide-react";
 import type {
   FamilyMember,
   GalleryMediaItem,
@@ -37,7 +37,6 @@ export function TimelineSection({
 
   const [selectedTag, setSelectedTag] = useState<string>("all");
   const [selectedMember, setSelectedMember] = useState<string>("all");
-  const [mediaFilter, setMediaFilter] = useState<"all" | "image" | "video">("all");
 
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<PostWithRelations | null>(null);
@@ -55,12 +54,9 @@ export function TimelineSection({
       if (selectedMember !== "all" && post.author_member_id !== selectedMember) {
         return false;
       }
-      if (mediaFilter !== "all" && !post.media.some((m) => m.media_type === mediaFilter)) {
-        return false;
-      }
       return true;
     });
-  }, [posts, selectedTag, selectedMember, mediaFilter]);
+  }, [posts, selectedTag, selectedMember]);
 
   function handleOpenMedia(postId: string, mediaIndex: number) {
     const post = posts.find((p) => p.id === postId);
@@ -95,8 +91,7 @@ export function TimelineSection({
     router.refresh();
   }
 
-  const hasActiveFilters =
-    selectedTag !== "all" || selectedMember !== "all" || mediaFilter !== "all";
+  const hasActiveFilters = selectedTag !== "all" || selectedMember !== "all";
 
   return (
     <section className="mt-8 space-y-5">
@@ -128,51 +123,16 @@ export function TimelineSection({
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white/90 rounded-3xl border border-[#F5E6DC] p-3.5 space-y-3 shadow-2xs">
-        {/* Media Type + Author Row */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#9C8275] mr-1">
-            <Filter className="w-3.5 h-3.5" />
-            Lọc:
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setMediaFilter("all")}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              mediaFilter === "all"
-                ? "bg-[#4A3B32] text-white"
-                : "bg-[#F7F1EB] text-[#6E5A4F] hover:bg-[#EFE4DB]"
-            }`}
-          >
-            Tất cả
-          </button>
-          <button
-            type="button"
-            onClick={() => setMediaFilter("image")}
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              mediaFilter === "image"
-                ? "bg-[#4A3B32] text-white"
-                : "bg-[#F7F1EB] text-[#6E5A4F] hover:bg-[#EFE4DB]"
-            }`}
-          >
-            <ImageIcon className="w-3.5 h-3.5" /> Ảnh
-          </button>
-          <button
-            type="button"
-            onClick={() => setMediaFilter("video")}
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              mediaFilter === "video"
-                ? "bg-[#4A3B32] text-white"
-                : "bg-[#F7F1EB] text-[#6E5A4F] hover:bg-[#EFE4DB]"
-            }`}
-          >
-            <Film className="w-3.5 h-3.5" /> Video
-          </button>
-
+      {(members.length > 0 || tags.length > 0) && (
+        <div className="bg-white/90 rounded-3xl border border-[#F5E6DC] p-3.5 space-y-3 shadow-2xs">
+          {/* Author Row */}
           {members.length > 0 && (
-            <>
-              <span className="text-[#E2CFC3] mx-0.5">|</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#9C8275] mr-1">
+                <Filter className="w-3.5 h-3.5" />
+                Lọc:
+              </span>
+
               <button
                 type="button"
                 onClick={() => setSelectedMember("all")}
@@ -205,46 +165,52 @@ export function TimelineSection({
                   <span>{m.display_name}</span>
                 </button>
               ))}
-            </>
+            </div>
+          )}
+
+          {/* Tag Pills Row */}
+          {tags.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {members.length === 0 && (
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#9C8275] mr-1 shrink-0">
+                  <Filter className="w-3.5 h-3.5" />
+                  Lọc:
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedTag("all")}
+                className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-colors cursor-pointer ${
+                  selectedTag === "all"
+                    ? "bg-[#FFB5C2] text-[#4A3B32]"
+                    : "bg-[#F7F1EB] text-[#6E5A4F] hover:bg-[#EFE4DB]"
+                }`}
+              >
+                #tất-cả-thẻ
+              </button>
+              {tags.map((tag) => (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedTag((prev) => (prev === tag.slug ? "all" : tag.slug))
+                  }
+                  className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-all cursor-pointer ${
+                    selectedTag === tag.slug
+                      ? "border-[#4A3B32] text-[#4A3B32]"
+                      : "border-transparent text-[#6E5A4F] opacity-85 hover:opacity-100"
+                  }`}
+                  style={{
+                    backgroundColor: selectedTag === tag.slug ? tag.color : "#F7F1EB",
+                  }}
+                >
+                  #{tag.name}
+                </button>
+              ))}
+            </div>
           )}
         </div>
-
-        {/* Tag Pills Row */}
-        {tags.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            <button
-              type="button"
-              onClick={() => setSelectedTag("all")}
-              className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 transition-colors cursor-pointer ${
-                selectedTag === "all"
-                  ? "bg-[#FFB5C2] text-[#4A3B32]"
-                  : "bg-[#F7F1EB] text-[#6E5A4F] hover:bg-[#EFE4DB]"
-              }`}
-            >
-              #tất-cả-thẻ
-            </button>
-            {tags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                onClick={() =>
-                  setSelectedTag((prev) => (prev === tag.slug ? "all" : tag.slug))
-                }
-                className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border transition-all cursor-pointer ${
-                  selectedTag === tag.slug
-                    ? "border-[#4A3B32] text-[#4A3B32]"
-                    : "border-transparent text-[#6E5A4F] opacity-85 hover:opacity-100"
-                }`}
-                style={{
-                  backgroundColor: selectedTag === tag.slug ? tag.color : "#F7F1EB",
-                }}
-              >
-                #{tag.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Posts Feed */}
       {filteredPosts.length === 0 ? (
@@ -270,7 +236,6 @@ export function TimelineSection({
               onClick={() => {
                 setSelectedTag("all");
                 setSelectedMember("all");
-                setMediaFilter("all");
               }}
               className="px-4 py-2 rounded-full bg-[#FFD6A5] hover:bg-[#FFC785] text-xs font-extrabold text-[#4A3B32] cursor-pointer"
             >
@@ -285,7 +250,9 @@ export function TimelineSection({
               key={post.id}
               post={post}
               petBirthDate={pet.birth_date}
-              isAuthenticated={isAuthenticated}
+              canManage={Boolean(
+                currentUserId && post.created_by_user_id === currentUserId
+              )}
               onSelectTag={(slug) => setSelectedTag(slug)}
               onOpenMedia={handleOpenMedia}
               onEdit={(p) => {

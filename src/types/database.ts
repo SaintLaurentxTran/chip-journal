@@ -16,6 +16,7 @@ export interface Pet {
   bio: string | null;
   avatar_drive_id: string | null;
   is_primary: boolean;
+  created_by_user_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -28,6 +29,7 @@ export interface FamilyMember {
   avatar_emoji: string;
   badge_color: string;
   sort_order: number;
+  created_by_user_id: string | null;
   created_at: string;
 }
 

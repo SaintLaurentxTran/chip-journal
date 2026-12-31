@@ -19,6 +19,7 @@ export interface HealthSchedule {
   next_due_date: string; // YYYY-MM-DD
   interval_days: number | null;
   notes: string | null;
+  created_by_user_id: string | null;
   created_at: string;
   updated_at: string;
 }

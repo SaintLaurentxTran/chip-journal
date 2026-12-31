@@ -28,7 +28,7 @@ async function SettingsContent() {
         </div>
       )}
 
-      <PetProfileForm initialPet={pet} />
+      <PetProfileForm initialPet={pet} currentUserId={user.id} />
       <FamilyMembersManager initialMembers={members} currentUserId={user.id} />
     </div>
   );

@@ -13,7 +13,7 @@ import {
 interface PostCardProps {
   post: PostWithRelations;
   petBirthDate: string | null;
-  isAuthenticated: boolean;
+  canManage: boolean;
   onSelectTag: (slug: string) => void;
   onOpenMedia: (postId: string, mediaIndex: number) => void;
   onEdit: (post: PostWithRelations) => void;
@@ -23,7 +23,7 @@ interface PostCardProps {
 export function PostCard({
   post,
   petBirthDate,
-  isAuthenticated,
+  canManage,
   onSelectTag,
   onOpenMedia,
   onEdit,
@@ -64,7 +64,7 @@ export function PostCard({
           )}
         </div>
 
-        {isAuthenticated && (
+        {canManage && (
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"

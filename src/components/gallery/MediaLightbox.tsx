@@ -1,17 +1,20 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Calendar,
   ChevronLeft,
   ChevronRight,
   Download,
   ExternalLink,
+  Sparkles,
+  Tv,
   X,
 } from "lucide-react";
 import type { GalleryMediaItem } from "@/src/types/database";
 import {
   getDriveDownloadUrl,
+  getDriveStreamUrl,
   getDriveThumbnailUrl,
   getDriveVideoPreviewUrl,
   getDriveViewUrl,
@@ -34,6 +37,9 @@ export function MediaLightbox({
   const touchStartX = useRef<number | null>(null);
   const item = items[currentIndex];
 
+  // Track fallback/manual mode per drive_file_id so switching videos resets to native HD automatically
+  const [driveFallbackIds, setDriveFallbackIds] = useState<Record<string, "manual" | "codec">>({});
+
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < items.length - 1;
 
@@ -55,6 +61,21 @@ export function MediaLightbox({
   if (!item) return null;
 
   const durationLabel = formatVideoDuration(item.duration_ms);
+  const fallbackReason = driveFallbackIds[item.drive_file_id];
+  const useDrivePlayer = Boolean(fallbackReason);
+
+  function toggleVideoPlayerMode() {
+    if (!item) return;
+    setDriveFallbackIds((prev) => {
+      const next = { ...prev };
+      if (next[item.drive_file_id]) {
+        delete next[item.drive_file_id];
+      } else {
+        next[item.drive_file_id] = "manual";
+      }
+      return next;
+    });
+  }
 
   return (
     <div
@@ -65,25 +86,50 @@ export function MediaLightbox({
     >
       {/* Top Bar */}
       <div
-        className="flex items-center justify-between px-4 py-3 text-white/90 shrink-0"
+        className="flex items-center justify-between px-4 py-3 text-white/90 shrink-0 gap-2"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
-          <span className="px-2.5 py-1 rounded-full bg-white/10">
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-bold min-w-0">
+          <span className="px-2.5 py-1 rounded-full bg-white/10 shrink-0">
             {currentIndex + 1} / {items.length}
           </span>
-          <span className="inline-flex items-center gap-1 text-white/80">
+          <span className="inline-flex items-center gap-1 text-white/80 shrink-0">
             <Calendar className="w-3.5 h-3.5" />
             {formatDateVi(item.memory_date)}
           </span>
           {durationLabel && (
-            <span className="px-2 py-0.5 rounded-full bg-white/15 text-xs">
+            <span className="hidden sm:inline px-2 py-0.5 rounded-full bg-white/15 text-xs">
               {durationLabel}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          {item.media_type === "video" && (
+            <button
+              type="button"
+              onClick={toggleVideoPlayerMode}
+              title={
+                useDrivePlayer
+                  ? "Chuyển sang trình phát HD gốc siêu nhanh"
+                  : "Chuyển sang trình phát Google Drive dự phòng"
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              {useDrivePlayer ? (
+                <>
+                  <Sparkles className="w-3.5 h-3.5 text-[#FFE699]" />
+                  <span>Phát HD gốc</span>
+                </>
+              ) : (
+                <>
+                  <Tv className="w-3.5 h-3.5 text-[#BAE6FD]" />
+                  <span className="hidden sm:inline">Drive Player</span>
+                </>
+              )}
+            </button>
+          )}
+
           <a
             href={getDriveDownloadUrl(item.drive_file_id)}
             target="_blank"
@@ -116,7 +162,7 @@ export function MediaLightbox({
 
       {/* Main Media Area */}
       <div
-        className="flex-1 relative flex items-center justify-center px-3 sm:px-14 py-2 min-h-0"
+        className="flex-1 relative flex flex-col items-center justify-center px-3 sm:px-14 py-2 min-h-0"
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => {
           touchStartX.current = e.touches[0]?.clientX ?? null;
@@ -142,16 +188,42 @@ export function MediaLightbox({
         )}
 
         {item.media_type === "video" ? (
-          <div className="w-full max-w-4xl aspect-video rounded-2xl overflow-hidden bg-black shadow-2xl">
-            <iframe
-              key={item.drive_file_id}
-              src={getDriveVideoPreviewUrl(item.drive_file_id)}
-              title={item.file_name}
-              allow="autoplay; fullscreen"
-              allowFullScreen
-              className="w-full h-full border-0"
+          useDrivePlayer ? (
+            <div className="w-full max-w-4xl flex flex-col items-center gap-2">
+              {fallbackReason === "codec" && (
+                <p className="text-xs font-semibold text-[#FFE699] bg-white/10 px-3 py-1 rounded-full">
+                  Trình duyệt không hỗ trợ định dạng gốc của video này — đã tự chuyển sang Google Drive Player.
+                </p>
+              )}
+              <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-2xl">
+                <iframe
+                  key={`${item.drive_file_id}-drive`}
+                  src={getDriveVideoPreviewUrl(item.drive_file_id)}
+                  title={item.file_name}
+                  allow="autoplay; fullscreen"
+                  allowFullScreen
+                  className="w-full h-full border-0"
+                />
+              </div>
+            </div>
+          ) : (
+            <video
+              key={`${item.drive_file_id}-native`}
+              src={getDriveStreamUrl(item.drive_file_id)}
+              poster={getDriveThumbnailUrl(item.drive_file_id, 1280)}
+              controls
+              autoPlay
+              playsInline
+              preload="metadata"
+              onError={() => {
+                setDriveFallbackIds((prev) => ({
+                  ...prev,
+                  [item.drive_file_id]: "codec",
+                }));
+              }}
+              className="max-h-full max-w-full rounded-2xl bg-black shadow-2xl focus:outline-none"
             />
-          </div>
+          )
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img
